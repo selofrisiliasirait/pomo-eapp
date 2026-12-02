@@ -97,11 +97,7 @@
     $("goal-message").replaceChildren(icon("spark"), document.createTextNode(total >= state.preferences.goal ? "Target tercapai. Nikmati hasil usahamu!" : state.preferences.goal - total + " menit lagi menuju target harian."));
     const samples = state.sessions.some((r) => r.sample);
     document.querySelector(".sample-label").hidden = !samples;
-    const isDb = Store.dbStatus?.connected;
-    $("data-mode-label").textContent = isDb
-      ? (samples ? "MySQL Lokal (Riwayat contoh)" : "MySQL Lokal (XAMPP - pomo_db)")
-      : (samples ? "Memuat riwayat contoh" : "Tersimpan di perangkat ini");
-    $("data-mode-label").closest(".preview-badge")?.classList.toggle("is-mysql", Boolean(isDb));
+    Store.updateStatusBadge();
     $("storage-warning").hidden = !Store.warning; $("storage-warning").textContent = Store.warning;
     const days = new Set(state.sessions.map((r) => r.date)); let cursor = days.has(date) ? date : Core.offset(date, -1), streak = 0;
     while (days.has(cursor)) { streak++; cursor = Core.offset(cursor, -1); }

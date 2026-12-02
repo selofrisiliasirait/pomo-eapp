@@ -345,7 +345,9 @@
   $('log-barrier').addEventListener('click', () => openBarrier());
   $('data-button').addEventListener('click', () => {
     const isDb = Store.dbStatus?.connected;
-    const dbText = isDb
+    const dbText = window.pomoDesktop
+      ? ' · Data tersimpan di aplikasi Pomo'
+      : isDb
       ? ' · Database: MySQL Lokal (XAMPP pomo_db)'
       : ' · Database: Penyimpanan lokal browser';
     $('data-summary').textContent = state.courses.length + ' mata pelajaran · ' + state.topics.length + ' materi · ' + state.sessions.length + ' sesi · ' + state.checkpoints.length + ' checkpoint' + dbText + '.';

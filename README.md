@@ -1,5 +1,36 @@
 # Pomo — Pendamping Belajar Berbasis Target (E-Application)
 
+## Versi Windows portable — satu file EXE
+
+Kirim **`dist/Pomo-Portable-1.0.0-x64.exe`** kepada pengguna Windows 10/11 64-bit, lalu klik dua kali untuk membuka aplikasi. Tidak perlu memasang Python, Node.js, XAMPP, MySQL, browser, atau menghubungkan internet. File EXE mengekstrak runtime bawaannya ke folder sementara secara otomatis saat dibuka; pengguna tidak perlu mengekstrak atau memasang apa pun.
+
+Data belajar masing-masing pengguna disimpan otomatis di **`%APPDATA%\Pomo\pomo.sqlite`**, terpisah dari EXE. Menutup aplikasi, mengganti EXE, atau memindahkannya tidak menghapus data. Mengirim EXE saja memberikan aplikasi kosong kepada penerima; gunakan **Data & cadangan → Ekspor/Impor JSON** untuk ikut memindahkan data belajar ke komputer lain. Data MySQL atau browser versi lama juga dapat dipindahkan lewat cadangan JSON tersebut.
+
+Versi desktop memakai Electron dengan Chromium dan Node.js bawaan, serta SQLite lokal. Fitur belajar dan antarmuka tetap menggunakan kode `web/`. Versi Python + MySQL di bawah masih tersedia sebagai cara menjalankan alternatif.
+
+### Build ulang di Windows
+
+Untuk pengembang, pasang Node.js 22.12+ lalu jalankan dari direktori repositori:
+
+```powershell
+npm.cmd ci
+npx.cmd install-electron --no
+npm.cmd test
+npm.cmd run test:desktop
+npm.cmd run dist:win
+npm.cmd run test:portable
+```
+
+`npm.cmd start` membuka mode pengembangan. Hasil build tersedia di `dist/`. **Cukup kirim EXE portable**, folder `win-unpacked` dan kode sumber tidak perlu ikut dikirim. Gunakan `npm.cmd` agar perintah tetap bekerja pada PowerShell yang memblokir skrip `npm.ps1`.
+
+Pengujian desktop otomatis memakai profil sementara di `.preview/`, mematikan jaringan, dan menjalankan aplikasi dua kali untuk menguji persistensi sesudah proses ditutup. Pengujian portable menyalin **hanya EXE** ke folder terpisah dan menghapus akses alat pengembangan dari `PATH`. Pengujian mencakup tambah materi, rencana, timer, checkpoint, ekspor/impor JSON, penghapusan, dan pemulihan data setelah dibuka ulang.
+
+Build ini belum ditandatangani dengan sertifikat penerbit Windows. Windows dapat menampilkan nama penerbit tidak dikenal atau SmartScreen. Penandatanganan distribusi memerlukan sertifikat penerbit tersendiri.
+
+---
+
+## Versi Python + MySQL (alternatif)
+
 Aplikasi pendamping belajar berbasis Pomodoro dengan arsitektur **Python sebagai Backend**, **HTML/CSS/JavaScript sebagai Frontend**, **Eel sebagai Penghubung**, dan **Database MySQL Lokal (XAMPP)** sebagai media penyimpanan data yang persisten dan terstruktur.
 
 ---
@@ -34,7 +65,7 @@ Hasil uji akan menampilkan **14 skenario pengujian lulus 100%**.
 ### 4. Menguji Aturan Logika Belajar (Node.js Test Runner)
 Aturan logika belajar (perhitungan Pomodoro, spaced repetition 1/3/7/14/30 hari, pembagian anggaran waktu, checkpoint) juga dapat diuji tanpa dependensi eksternal:
 ```powershell
-node --test proejk_eapp/tests/learning-core.test.cjs
+node --test tests/learning-core.test.cjs
 ```
 
 ---

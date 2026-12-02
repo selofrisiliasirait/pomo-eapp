@@ -148,7 +148,7 @@ async function main() {
   assert(await value('topics.length===1 && sessions.length===3 && checkpoints.length===3 && !reviews.some(r=>r.topicId===' + JSON.stringify(secondId) + ')'), 'Topic deletion cleans schedules and preserves learning history');
   await click('[data-action="course-delete"][data-id="' + courseId + '"]'); await waitFor('document.getElementById("confirm-dialog").open'); await click('#confirm-accept');
   assert(await value('courses.length===0 && topics.length===0 && sessions.length===3 && checkpoints.length===3'), 'Course deletion preserves historic sessions and reflections');
-  await navigate('file:///' + path.join(root, 'index.html').replaceAll('\\', '/'));
+  await navigate('file:///' + path.join(root, 'web', 'index.html').replaceAll('\\', '/'));
   assert(await evaluate('!!window.PomoLearning && !!window.PomoStore && !document.getElementById("storage-warning").textContent'), 'Application opens directly from index.html without a server');
   assert(errors.length === 0, 'No JavaScript runtime or rendering errors');
   await fs.writeFile(path.join(output, 'validation-summary.json'), JSON.stringify({ checkedAt: new Date().toISOString(), browserChecksPassed: checksPassed, responsiveWidths: [320, 390, 620, 768, 1024, 1440], directFileVerified: true, runtimeErrors: errors }, null, 2));

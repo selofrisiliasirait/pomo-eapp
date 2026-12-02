@@ -1,0 +1,35 @@
+name: Build Windows portable
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx install-electron --no
+      - run: npm test
+      - run: npm run test:desktop
+      - run: npm run dist:win
+      - run: npm run test:portable
+      - name: Record checksum
+        shell: pwsh
+        run: |
+          $artifact = Get-Item dist/Pomo-Portable-1.0.0-x64.exe
+          $checksum = (Get-FileHash -LiteralPath $artifact.FullName -Algorithm SHA256).Hash.ToLower()
+          "$checksum  $($artifact.Name)" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pomo-Windows-Portable
+          path: |
+            dist/Pomo-Portable-1.0.0-x64.exe
+            dist/SHA256SUMS.txt

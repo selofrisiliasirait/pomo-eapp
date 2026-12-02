@@ -1,33 +1,49 @@
-/* Local persistence, MySQL backend via Eel, legacy migration, backups, and cross-tab updates. */
+/* Desktop SQLite, browser persistence, optional Eel backend, and JSON backups. */
 (() => {
   "use strict";
   const Core = window.PomoCore;
   const KEY = "pomo-study-v2";
+  const desktop = window.pomoDesktop;
   const listeners = new Set();
   let storageAvailable = true;
   let loadWarning = "";
   let initial;
+  let desktopReadable = true;
+  let desktopConnected = false;
   let eelConnected = false;
   let dbInfo = { status: "checking", name: "", version: "", counts: {} };
   let syncTimer = null;
   let isSyncing = false;
 
-  // 1. Baca data awal dari localStorage (sinkron) agar antarmuka tidak kedip/kosong saat dibuka
+  // Load synchronously so the first render already contains saved study data.
   try {
-    const current = localStorage.getItem(KEY);
-    if (current) initial = Core.validateState(JSON.parse(current));
-    else {
-      const legacy = localStorage.getItem("pomo-design-v1");
-      initial = legacy ? Core.migrateLegacy(JSON.parse(legacy)) : Core.emptyState();
-      if (legacy && !localStorage.getItem("pomo-study-legacy-backup")) {
-        localStorage.setItem("pomo-study-legacy-backup", legacy);
+    if (desktop) {
+      const result = desktop.loadState();
+      if (!result.ok) throw new Error(result.error);
+      initial = result.data ? Core.validateState(result.data) : Core.emptyState();
+      dbInfo = result.info;
+      desktopConnected = true;
+      // The browser cache is secondary. Desktop always loads the database first.
+      try { localStorage.setItem(KEY, JSON.stringify(initial)); } catch (_) {}
+    } else {
+      const current = localStorage.getItem(KEY);
+      if (current) initial = Core.validateState(JSON.parse(current));
+      else {
+        const legacy = localStorage.getItem("pomo-design-v1");
+        initial = legacy ? Core.migrateLegacy(JSON.parse(legacy)) : Core.emptyState();
+        if (legacy && !localStorage.getItem("pomo-study-legacy-backup")) {
+          localStorage.setItem("pomo-study-legacy-backup", legacy);
+        }
+        localStorage.setItem(KEY, JSON.stringify(initial));
       }
-      localStorage.setItem(KEY, JSON.stringify(initial));
     }
   } catch (error) {
     initial = Core.emptyState();
     storageAvailable = false;
-    loadWarning = "Data tersimpan tidak dapat dibaca atau penyimpanan diblokir. Data sebelumnya tidak ditimpa. Kamu bisa mengimpor cadangan melalui Data & cadangan.";
+    desktopReadable = false;
+    loadWarning = desktop
+      ? "Data belajar tidak dapat dibaca. Tutup dan buka kembali Pomo. Data sebelumnya tetap dipertahankan. " + error.message
+      : "Data tersimpan tidak dapat dibaca atau penyimpanan diblokir. Data sebelumnya tidak ditimpa. Kamu bisa mengimpor cadangan melalui Data & cadangan.";
   }
   const state = initial;
 
@@ -43,6 +59,7 @@
 
   // 2. Sinkronisasi data ke backend MySQL melalui Eel
   async function syncToBackend() {
+    if (desktop) return;
     if (!window.eel || typeof window.eel.sync_state !== "function") return;
     if (isSyncing) return;
     isSyncing = true;
@@ -63,6 +80,7 @@
   }
 
   function queueSync() {
+    if (desktop) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(syncToBackend, 200);
   }
@@ -70,7 +88,22 @@
   function save() {
     state.updatedAt = Date.now();
     let ok = false;
-    if (storageAvailable) {
+    if (desktop) {
+      try {
+        if (!desktopReadable) throw new Error("Buka ulang aplikasi sebelum menyimpan perubahan.");
+        const result = desktop.saveState(JSON.parse(JSON.stringify(state)));
+        if (!result.ok) throw new Error(result.error);
+        ok = true;
+        desktopConnected = true;
+        storageAvailable = true;
+        loadWarning = "";
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+      } catch (error) {
+        desktopConnected = false;
+        storageAvailable = false;
+        loadWarning = "Perubahan belum tersimpan. Ekspor cadangan agar data sesi ini tidak hilang. " + error.message;
+      }
+    } else if (storageAvailable) {
       try {
         localStorage.setItem(KEY, JSON.stringify(state));
         ok = true;
@@ -105,7 +138,7 @@
     loadWarning = "";
     save();
     // Sinkronkan langsung saat impor data cadangan
-    if (window.eel && typeof window.eel.sync_state === "function") {
+    if (!desktop && window.eel && typeof window.eel.sync_state === "function") {
       window.eel.sync_state(state)().catch(() => {});
     }
   }
@@ -128,7 +161,7 @@
 
   async function complete(timer) {
     const commit = () => {
-      if (storageAvailable) {
+      if (!desktop && storageAvailable) {
         try {
           const raw = localStorage.getItem(KEY);
           if (raw) Object.assign(state, Core.validateState(JSON.parse(raw)));
@@ -168,7 +201,13 @@
     if (!label) return;
 
     const hasSamples = state.sessions.some((r) => r.sample);
-    if (eelConnected) {
+    badge?.classList.toggle("is-persistent", desktopConnected);
+    if (desktop) {
+      label.textContent = desktopConnected
+        ? (hasSamples ? "Tersimpan di perangkat ini (contoh)" : "Tersimpan di perangkat ini")
+        : "Perubahan belum tersimpan";
+      label.title = "Data belajar tersimpan otomatis di aplikasi Pomo.";
+    } else if (eelConnected) {
       badge?.classList.add("is-mysql");
       label.textContent = hasSamples ? "MySQL Lokal (Riwayat contoh)" : "MySQL Lokal (XAMPP - pomo_db)";
       label.title = `Terhubung ke MySQL di localhost:3306 (Database: ${dbInfo.name || "pomo_db"}, Server: ${dbInfo.version || "MariaDB"})`;
@@ -181,6 +220,7 @@
 
   // 4. Inisialisasi Backend Eel & Sinkronisasi Awal
   async function initBackend() {
+    if (desktop) { updateStatusBadge(); return; }
     if (!window.eel || typeof window.eel.cek_koneksi !== "function") {
       updateStatusBadge();
       return;
@@ -228,6 +268,7 @@
   }
 
   window.addEventListener("storage", (event) => {
+    if (desktop) return;
     if (event.key !== KEY || !event.newValue) return;
     try {
       Object.assign(state, Core.validateState(JSON.parse(event.newValue)));
@@ -250,6 +291,7 @@
     exportData,
     parseBackup,
     complete,
+    updateStatusBadge,
     subscribe: (fn) => {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -257,7 +299,7 @@
     get warning() { return loadWarning; },
     get persistent() { return storageAvailable; },
     get dbStatus() {
-      return { connected: eelConnected, info: dbInfo };
+      return { connected: desktop ? desktopConnected : eelConnected, info: dbInfo };
     },
     checkConnection: initBackend,
   };

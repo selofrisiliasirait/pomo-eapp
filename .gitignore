@@ -17,3 +17,11 @@ venv/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Desktop dependencies, builds, and private study data
+node_modules/
+dist/
+.build-cache/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

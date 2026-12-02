@@ -1,0 +1,38 @@
+{
+  "name": "pomo-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pomo — pendamping belajar dengan Pomodoro, rencana, dan pengulangan.",
+  "author": "Pomo",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/learning-core.test.cjs tests/desktop-storage.test.cjs",
+    "test:desktop": "node tests/desktop-smoke.cjs",
+    "test:browser": "node tests/browser-flow.cjs",
+    "preview": "node web/serve.cjs 4175",
+    "test:portable": "node tests/desktop-smoke.cjs dist/Pomo-Portable-1.0.0-x64.exe",
+    "dist:win": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "id.pomo.study",
+    "productName": "Pomo",
+    "asar": true,
+    "directories": { "output": "dist", "buildResources": "desktop/assets" },
+    "files": ["desktop/*.cjs", "desktop/assets/icon.ico", "web/*.html", "web/*.css", "web/*.js", "!web/serve.cjs", "package.json"],
+    "win": {
+      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "icon": "desktop/assets/icon.ico",
+      "artifactName": "Pomo-Portable-${version}-${arch}.${ext}",
+      "signExecutable": false
+    },
+    "portable": {
+      "requestExecutionLevel": "user",
+      "unpackDirName": "pomo-desktop-1.0.0"
+    }
+  }
+}

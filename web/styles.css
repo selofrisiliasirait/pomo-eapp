@@ -57,8 +57,8 @@ h2 { font-size: 16px; font-weight: 600; letter-spacing: -.4px; }
 .topbar-actions { display: flex; align-items: center; gap: 15px; }
 .preview-badge { display: flex; align-items: center; gap: 6px; color: #999a85; font-size: 9px; transition: color .3s; }
 .preview-badge > span { width: 6px; height: 6px; border-radius: 50%; background: #a0a88c; transition: all .3s; }
-.preview-badge.is-mysql { color: #2e663a; font-weight: 600; }
-.preview-badge.is-mysql > span { background: #27ae60; box-shadow: 0 0 6px rgba(39, 174, 96, 0.8); }
+.preview-badge.is-mysql, .preview-badge.is-persistent { color: #2e663a; font-weight: 600; }
+.preview-badge.is-mysql > span, .preview-badge.is-persistent > span { background: #27ae60; box-shadow: 0 0 6px rgba(39, 174, 96, 0.8); }
 .topbar-divider { height: 15px; border-left: 1px solid #dcded1; }
 .date-chip { font-size: 11px; color: #767d69; white-space: nowrap; }
 .icon-button { width: 34px; height: 34px; padding: 7px; display: grid; place-items: center; color: #7a826b; background: transparent; border-radius: 8px; transition: background .2s; }
