@@ -1,149 +1,198 @@
-# Pomo — Pendamping Belajar Berbasis Target (E-Application)
+# Pomo — Pendamping Belajar Berbasis Target
 
-## Versi Windows portable — satu file EXE
+**Repositori public:** [github.com/selofrisiliasirait/pomo-eapp](https://github.com/selofrisiliasirait/pomo-eapp)
 
-Kirim **`dist/Pomo-Portable-1.0.0-x64.exe`** kepada pengguna Windows 10/11 64-bit, lalu klik dua kali untuk membuka aplikasi. Tidak perlu memasang Python, Node.js, XAMPP, MySQL, browser, atau menghubungkan internet. File EXE mengekstrak runtime bawaannya ke folder sementara secara otomatis saat dibuka; pengguna tidak perlu mengekstrak atau memasang apa pun.
+## Deskripsi aplikasi
 
-Data belajar masing-masing pengguna disimpan otomatis di **`%APPDATA%\Pomo\pomo.sqlite`**, terpisah dari EXE. Menutup aplikasi, mengganti EXE, atau memindahkannya tidak menghapus data. Mengirim EXE saja memberikan aplikasi kosong kepada penerima; gunakan **Data & cadangan → Ekspor/Impor JSON** untuk ikut memindahkan data belajar ke komputer lain. Data MySQL atau browser versi lama juga dapat dipindahkan lewat cadangan JSON tersebut.
+Pomo adalah aplikasi pendamping belajar yang menggabungkan timer Pomodoro dengan pengelolaan materi, perencanaan sesi, refleksi pemahaman, dan pengulangan berjarak. Pengguna dapat menentukan apa yang ingin dipelajari, membagi waktu belajar, mencatat hasil setiap sesi, serta mengevaluasi kebiasaan belajarnya.
 
-Versi desktop memakai Electron dengan Chromium dan Node.js bawaan, serta SQLite lokal. Fitur belajar dan antarmuka tetap menggunakan kode `web/`. Versi Python + MySQL di bawah masih tersedia sebagai cara menjalankan alternatif.
+Versi desktop Windows dapat dijalankan dari **satu file EXE portable** tanpa memasang Python, Node.js, XAMPP, MySQL, atau browser. Seluruh kebutuhan runtime sudah berada di dalam paket aplikasi dan fitur utama bekerja tanpa internet. Kode sumber juga menyediakan mode browser dan implementasi alternatif menggunakan Python, Eel, serta MySQL lokal.
 
-### Build ulang di Windows
+## Fitur utama
 
-Untuk pengembang, pasang Node.js 22.12+ lalu jalankan dari direktori repositori:
+| Fitur | Kegunaan |
+| --- | --- |
+| Timer Pomodoro | Mulai, jeda, lanjutkan, dan reset sesi; atur durasi fokus, istirahat pendek, dan istirahat panjang. |
+| Peta materi | Kelola mata pelajaran, materi, target pemahaman, estimasi waktu, tenggat, prioritas, dan catatan. |
+| Rencana belajar | Susun sesi berdasarkan anggaran waktu, jadwal pengulangan, tenggat, dan prioritas; tersedia sesi manual. |
+| Checkpoint pemahaman | Isi ringkasan serta penilaian sudah paham, masih ragu, atau perlu mengulang setelah sesi fokus. |
+| Pengulangan berjarak | Jadwalkan pengulangan dengan interval 1/3/7/14/30 hari sesuai hasil checkpoint; jadwal dapat diubah atau ditunda. |
+| Evaluasi belajar | Lihat waktu fokus, riwayat sesi, grafik mingguan, pemahaman, hambatan, dan sesi yang terhenti. |
+| Target dan suasana | Atur target harian, pantau hari beruntun dan kebun fokus, serta pilih suasana Hutan, Senja, atau Malam. |
+| Penyimpanan dan cadangan | Simpan data lokal, pulihkan timer saat dibuka kembali, serta ekspor/impor cadangan JSON. |
+
+Durasi awal adalah **25 menit fokus**, **5 menit istirahat pendek**, **15 menit istirahat panjang**, dengan target **150 menit per hari**. Hanya sesi fokus yang selesai yang menambah waktu belajar. Materi ditandai selesai berdasarkan pilihan pengguna pada checkpoint.
+
+## Teknologi yang digunakan
+
+| Bagian | Teknologi |
+| --- | --- |
+| Antarmuka | HTML5, CSS3, JavaScript tanpa framework frontend |
+| Aplikasi desktop | Electron 45.6.0 dengan Chromium dan Node.js bawaan |
+| Database desktop | SQLite melalui modul `node:sqlite` |
+| Mode browser | `localStorage`; server pratinjau memakai modul HTTP bawaan Node.js |
+| Backend alternatif | Python 3.10+, Eel, `mysql-connector-python` |
+| Database alternatif | MySQL/MariaDB lokal, misalnya melalui XAMPP |
+| Build EXE | electron-builder 26.18.0, target Windows portable x64 |
+| Pengujian | Node.js Test Runner, pengujian alur browser, dan pengujian EXE portable |
+| Otomasi build | GitHub Actions melalui [build-windows.yml](.github/workflows/build-windows.yml) |
+
+### Arsitektur dan penyimpanan
+
+| Mode | Alur aplikasi | Lokasi data |
+| --- | --- | --- |
+| Desktop portable | Antarmuka `web/` → preload/IPC Electron → SQLite | `%APPDATA%\Pomo\pomo.sqlite` |
+| Browser | Antarmuka `web/` → penyimpanan browser | `localStorage` pada browser/perangkat yang digunakan |
+| Python + MySQL | Antarmuka `web/` → Eel → Python → MySQL | Database `pomo_db` pada server MySQL lokal |
+
+SQLite desktop menyimpan snapshot state aplikasi yang sudah divalidasi, termasuk timer, pengaturan, materi, dan riwayat. Penyimpanan berlangsung dalam transaksi, dengan snapshot sebelumnya tetap tersedia di database. Mode MySQL menggunakan sembilan tabel relasional yang didefinisikan di [schema.sql](schema.sql): `courses`, `topics`, `reviews`, `sessions`, `plans`, `checkpoints`, `distractions`, `interruptions`, dan `preferences`.
+
+## Panduan instalasi dan menjalankan aplikasi
+
+### 1. Menjalankan EXE portable
+
+**Kebutuhan:** Windows 10/11 64-bit.
+
+1. Ekstrak ZIP pengumpulan apabila aplikasi diterima dalam bentuk ZIP.
+2. Buka **`Pomo.exe`** dari paket pengumpulan, atau **`Pomo-Portable-1.0.0-x64.exe`** dari hasil build.
+3. Tunggu jendela Pomo terbuka, lalu mulai menggunakan aplikasi.
+
+Tidak diperlukan instalasi tambahan atau koneksi internet saat menggunakan EXE. Runtime diekstrak otomatis ke folder sementara saat aplikasi dibuka. File EXE tidak disimpan langsung dalam riwayat Git; gunakan paket pengumpulan atau buat melalui langkah build di bawah.
+
+Build belum ditandatangani dengan sertifikat penerbit Windows, sehingga nama penerbit dapat ditampilkan sebagai tidak dikenal.
+
+### 2. Menjalankan versi desktop dari kode sumber
+
+**Kebutuhan pengembang:** Git dan Node.js **22.12 atau lebih baru**. Koneksi internet diperlukan untuk mengunduh dependensi dan runtime pada persiapan awal.
+
+Jalankan dari PowerShell atau terminal Windows:
 
 ```powershell
+git clone https://github.com/selofrisiliasirait/pomo-eapp.git
+cd pomo-eapp
 npm.cmd ci
 npx.cmd install-electron --no
+npm.cmd start
+```
+
+Jika menggunakan ZIP pengumpulan, buka terminal pada folder **`Kode_Sumber`** dan mulai dari `npm.cmd ci`; tidak perlu melakukan clone lagi. Perintah `npm.cmd` dipakai agar tetap bekerja pada PowerShell yang membatasi skrip `npm.ps1`.
+
+### 3. Menjalankan pratinjau browser
+
+Dari direktori kode sumber, jalankan:
+
+```powershell
+node web/serve.cjs 4175
+```
+
+Buka **http://127.0.0.1:4175/** pada browser. Mode ini memakai penyimpanan browser lokal dan tidak membutuhkan XAMPP. Alternatifnya, buka [web/index.html](web/index.html) langsung pada browser modern. Data mode browser terpisah dari data versi desktop.
+
+### 4. Menjalankan backend Python + MySQL
+
+**Kebutuhan:** Python 3.10+, MySQL/MariaDB yang aktif pada port 3306, serta Google Chrome atau Microsoft Edge. Jika menggunakan XAMPP, aktifkan modul MySQL melalui Control Panel.
+
+Dari direktori kode sumber, buat lingkungan Python dan pasang dependensi:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe main.py
+```
+
+Konfigurasi bawaan adalah host `localhost`, port `3306`, pengguna `root`, kata sandi kosong, dan database `pomo_db`. Jika konfigurasi server berbeda, sesuaikan variabel lingkungan `POMO_DB_HOST`, `POMO_DB_PORT`, `POMO_DB_USER`, dan `POMO_DB_PASSWORD` sebelum menjalankan `main.py`. Akun MySQL perlu memiliki izin membuat database dan tabel saat inisialisasi pertama.
+
+Aplikasi akan membaca `schema.sql`, membuat database beserta tabel yang dibutuhkan, lalu membuka antarmuka melalui Eel. Status penyimpanan menampilkan koneksi MySQL ketika backend berhasil terhubung.
+
+## Panduan penggunaan
+
+1. **Buat peta materi.** Buka **Peta materi**, tambahkan mata pelajaran, lalu materi beserta estimasi waktu, tenggat, prioritas, dan target pemahaman.
+2. **Atur ritme belajar.** Buka **Pengaturan** untuk menyesuaikan durasi fokus dan istirahat. Atur target harian pada kartu target belajar.
+3. **Susun rencana.** Buka **Rencana belajar**, pilih tanggal dan anggaran waktu, lalu klik **Susun rencana otomatis**. Sesi juga dapat ditambahkan secara manual.
+4. **Mulai sesi fokus.** Klik **Mulai** pada sesi rencana atau mulai dari ruang fokus. Gunakan jeda/lanjutkan bila perlu dan catat hambatan saat mengalami gangguan.
+5. **Isi checkpoint.** Setelah sesi fokus selesai, tulis ringkasan dan pilih penilaian pemahaman. Tandai materi selesai jika targetnya sudah tercapai.
+6. **Lakukan pengulangan.** Buka **Pengulangan** untuk melihat materi yang perlu ditinjau. Penilaian sudah paham memulai pengulangan tiga hari kemudian; masih ragu atau perlu ulang dijadwalkan besok. Pengulangan yang berhasil berlanjut ke interval 7, 14, dan 30 hari.
+7. **Evaluasi hasil.** Buka **Evaluasi belajar**, riwayat sesi, dan statistik untuk meninjau waktu fokus, refleksi, serta hambatan yang tercatat.
+
+Pengingat pengulangan ditampilkan saat aplikasi dibuka. Timer aktif dipulihkan berdasarkan waktu yang tersimpan ketika aplikasi dibuka kembali; pengguna juga dapat melanjutkan timer yang sebelumnya dijeda.
+
+### Mencadangkan dan memindahkan data
+
+1. Buka **Data & cadangan**.
+2. Pilih **Ekspor** untuk mengunduh cadangan JSON.
+3. Untuk memulihkan, pilih berkas JSON melalui **Impor**, periksa pratinjau, lalu konfirmasi penggantian data.
+
+Mengirim EXE saja memberikan aplikasi kosong kepada pengguna lain. Sertakan cadangan JSON jika ingin memindahkan data belajar ke perangkat lain. File database desktop terpisah dari EXE, sehingga mengganti atau memindahkan EXE tidak menghapus data pada akun Windows yang sama. Data tidak disinkronkan otomatis antarperangkat.
+
+## Build EXE Windows
+
+Setelah dependensi terpasang, jalankan dari direktori kode sumber pada Windows:
+
+```powershell
 npm.cmd test
 npm.cmd run test:desktop
 npm.cmd run dist:win
 npm.cmd run test:portable
 ```
 
-`npm.cmd start` membuka mode pengembangan. Hasil build tersedia di `dist/`. **Cukup kirim EXE portable**, folder `win-unpacked` dan kode sumber tidak perlu ikut dikirim. Gunakan `npm.cmd` agar perintah tetap bekerja pada PowerShell yang memblokir skrip `npm.ps1`.
+Hasilnya adalah **`dist/Pomo-Portable-1.0.0-x64.exe`**. Cukup distribusikan file tersebut; folder `win-unpacked`, `node_modules`, dan kode sumber tidak diperlukan untuk menjalankannya.
 
-Pengujian desktop otomatis memakai profil sementara di `.preview/`, mematikan jaringan, dan menjalankan aplikasi dua kali untuk menguji persistensi sesudah proses ditutup. Pengujian portable menyalin **hanya EXE** ke folder terpisah dan menghapus akses alat pengembangan dari `PATH`. Pengujian mencakup tambah materi, rencana, timer, checkpoint, ekspor/impor JSON, penghapusan, dan pemulihan data setelah dibuka ulang.
+Build juga dapat dijalankan melalui GitHub: buka **Actions → Build Windows portable → Run workflow**. Setelah berhasil, unduh artifact **Pomo-Windows-Portable** yang berisi EXE dan checksum SHA-256.
 
-Build ini belum ditandatangani dengan sertifikat penerbit Windows. Windows dapat menampilkan nama penerbit tidak dikenal atau SmartScreen. Penandatanganan distribusi memerlukan sertifikat penerbit tersendiri.
+## Pengujian
 
----
+Hasil verifikasi versi portable pada **2 Desember 2026**:
 
-## Versi Python + MySQL (alternatif)
+| Pemeriksaan | Perintah | Hasil |
+| --- | --- | --- |
+| Logika belajar dan penyimpanan SQLite | `npm.cmd test` | 27 pengujian lulus |
+| Desktop dari kode sumber | `npm.cmd run test:desktop` | 27 pemeriksaan lulus |
+| Alur antarmuka browser | `npm.cmd run test:browser` | 68 pemeriksaan lulus |
+| EXE portable | `npm.cmd run test:portable` | 27 pemeriksaan lulus |
 
-Aplikasi pendamping belajar berbasis Pomodoro dengan arsitektur **Python sebagai Backend**, **HTML/CSS/JavaScript sebagai Frontend**, **Eel sebagai Penghubung**, dan **Database MySQL Lokal (XAMPP)** sebagai media penyimpanan data yang persisten dan terstruktur.
+Untuk pengujian browser, jalankan `node web/serve.cjs 4175` terlebih dahulu di terminal lain. Pengujian membutuhkan Chrome atau Edge; lokasi browser dapat ditentukan melalui `POMO_BROWSER_PATH` bila tidak ditemukan otomatis.
 
----
+Pengujian EXE menyalin hanya file executable ke folder terpisah, mematikan jaringan aplikasi, dan menghilangkan akses alat pengembangan dari `PATH` proses aplikasi. Alur mencakup pembuatan materi, rencana, timer, checkpoint, ekspor/impor JSON, penghapusan, serta pemulihan data dan timer setelah proses ditutup lalu dibuka ulang. Profil pengujian disimpan terpisah di `.preview/`.
 
-## 🚀 Cara Menjalankan Aplikasi
+Pengujian MySQL tersedia melalui perintah berikut dan membutuhkan layanan database aktif:
 
-### 1. Prasyarat
-1. **XAMPP**: Pastikan modul **MySQL** sudah berjalan (Status: Running / Port: 3306).
-2. **Python**: Python 3.10+ terpasang di komputer.
-3. **Pustaka Python**: Pasang dependensi melalui terminal:
-   ```powershell
-   pip install -r requirements.txt
-   ```
-
-### 2. Menjalankan Aplikasi (Mode Penuh Python + MySQL)
-Jalankan file `main.py`:
 ```powershell
-python main.py
-```
-- Sistem akan secara otomatis menginisialisasi database `pomo_db` dan membuat 9 tabel yang diperlukan dari berkas `schema.sql`.
-- Jendela aplikasi desktop akan terbuka otomatis (berukuran 1280x800) menggunakan peramban Google Chrome atau Microsoft Edge.
-- Status koneksi di pojok kanan atas aplikasi akan menampilkan:
-  **🟢 MySQL Lokal (XAMPP - pomo_db)**.
-
-### 3. Menguji Lapisan Database
-Untuk memvalidasi koneksi MySQL, skema 9 tabel, operasi CRUD, keamanan dari serangan *SQL Injection*, serta aturan relasi `ON DELETE CASCADE` dan `SET NULL`, jalankan:
-```powershell
-python test_database.py
-```
-Hasil uji akan menampilkan **14 skenario pengujian lulus 100%**.
-
-### 4. Menguji Aturan Logika Belajar (Node.js Test Runner)
-Aturan logika belajar (perhitungan Pomodoro, spaced repetition 1/3/7/14/30 hari, pembagian anggaran waktu, checkpoint) juga dapat diuji tanpa dependensi eksternal:
-```powershell
-node --test tests/learning-core.test.cjs
+.\.venv\Scripts\python.exe test_database.py
 ```
 
----
+Skrip MySQL mencakup operasi data, validasi, query berparameter, serta relasi `CASCADE`/`SET NULL`. Pengujian MySQL tidak dijalankan dalam verifikasi paket desktop portable di atas.
 
-## 🏛️ Arsitektur Sistem
+## Struktur proyek
 
-```
-+--------------------------------------------------------------+
-|                        FRONTEND                              |
-|           HTML5, CSS3, JavaScript (Vanilla ES6+)             |
-|   index.html | app.js | learning.js | data-store.js          |
-+------------------------------+-------------------------------+
-                               |
-                   Eel (WebSockets / JSON-RPC)
-                    <script src="/eel.js"></script>
-                               |
-+------------------------------v-------------------------------+
-|                        BACKEND                               |
-|                  Python (main.py, Eel)                       |
-|   - Ekspos fungsi CRUD (@eel.expose)                         |
-|   - Validasi data masukan (ValidationError)                  |
-|   - Penanganan error terpusat (@aman)                        |
-+------------------------------+-------------------------------+
-                               |
-                   mysql-connector-python
-                   (Query berparameter anti-SQLi)
-                               |
-+------------------------------v-------------------------------+
-|                     DATABASE SERVER                          |
-|             MySQL / MariaDB Lokal (XAMPP 3306)               |
-|                      Database: pomo_db                       |
-|   9 Tabel: courses, topics, reviews, sessions, plans,         |
-|   checkpoints, distractions, interruptions, preferences      |
-+--------------------------------------------------------------+
-```
-
----
-
-## 🗄️ Struktur Database (`pomo_db`)
-
-Database `pomo_db` memiliki 9 tabel yang saling berelasi:
-1. **`courses`**: Menyimpan mata pelajaran, warna kartu, tujuan, dan tanggal dibuat.
-2. **`topics`**: Menyimpan materi pelajaran, estimasi menit, tenggat (`deadline`), prioritas, target pemahaman, dan status selesai.
-3. **`reviews`**: Menyimpan jadwal pengulangan berjarak (*spaced repetition*) yang otomatis dihitung dari hasil checkpoint (interval 1/3/7/14/30 hari).
-4. **`sessions`**: Menyimpan riwayat setiap sesi fokus Pomodoro yang berhasil diselesaikan (waktu mulai, selesai, durasi menit, dan mata pelajaran).
-5. **`plans`**: Menyimpan rencana belajar harian yang disusun otomatis berdasarkan anggaran menit atau sesi manual.
-6. **`checkpoints`**: Menyimpan ringkasan refleksi dan penilaian pemahaman diri (*understood*, *unsure*, *repeat*) setelah sesi selesai.
-7. **`distractions`**: Menyimpan catatan hambatan/gangguan belajar (ponsel, sosial, lingkungan, kelelahan, materi sulit).
-8. **`interruptions`**: Menyimpan log sesi yang terhenti atau direset di tengah jalan.
-9. **`preferences`**: Menyimpan preferensi durasi fokus (default 25 menit), istirahat pendek (5 m), istirahat panjang (15 m), target harian (150 m), dan tema latar belakang (*forest*, *sunset*, *night*).
-
----
-
-## 📁 Struktur Berkas Proyek
-
-```
-proejk_eapp/
-├── main.py                  # Titik masuk aplikasi Python & penghubung Eel
-├── database.py              # Lapisan akses data MySQL (CRUD & Query berparameter)
-├── schema.sql               # Skema pembuatan database dan 9 tabel relasional
-├── test_database.py         # Skrip pengujian otomatis database MySQL
-├── requirements.txt         # Daftar pustaka Python (eel, mysql-connector-python)
-├── web/                     # Berkas frontend antarmuka pengguna
-│   ├── index.html           # Struktur halaman, navigasi, dan modal dialog
-│   ├── app.js               # Logika timer, statistik harian, suasana fokus
-│   ├── data-store.js        # Store data persisten (sinkronisasi MySQL & fallback lokal)
-│   ├── learning.js          # Peta materi, rencana, checkpoint, pengulangan, evaluasi
-│   ├── learning-core.js     # Aturan bisnis murni & algoritma spaced repetition
-│   ├── styles.css           # Desain visual studio fokus, tombol, dan tipografi
-│   └── learning.css         # Desain kartu materi, tabel rencana, dan grafik evaluasi
-├── docs/                    # Berkas makalah dan dokumentasi laporan proyek
-└── tests/                   # Pengujian logika belajar berbasis Node.js
+```text
+pomo-eapp/
+├── README.md                     # Deskripsi, fitur, instalasi, dan penggunaan
+├── package.json                  # Dependensi dan perintah desktop/build/test
+├── package-lock.json             # Versi dependensi yang dikunci
+├── desktop/
+│   ├── main.cjs                  # Jendela desktop, protokol lokal, dan IPC
+│   ├── preload.cjs               # Penghubung antarmuka dengan penyimpanan
+│   ├── storage.cjs               # Penyimpanan SQLite dan transaksi
+│   ├── smoke-test.cjs            # Pengujian alur desktop/portable
+│   └── assets/icon.ico           # Ikon aplikasi
+├── web/
+│   ├── index.html                # Antarmuka utama
+│   ├── app.js                    # Timer, suasana, riwayat, dan statistik
+│   ├── learning.js               # Materi, rencana, checkpoint, dan evaluasi
+│   ├── learning-core.js          # Aturan belajar dan validasi state
+│   ├── data-store.js             # Penyimpanan desktop/browser/Eel
+│   ├── backend.js                # Pemilihan penghubung backend
+│   ├── styles.css                # Tampilan utama
+│   ├── learning.css              # Tampilan fitur belajar
+│   └── serve.cjs                 # Server pratinjau browser lokal
+├── tests/                        # Pengujian logika, penyimpanan, dan alur
+├── main.py                       # Titik masuk backend Python/Eel
+├── database.py                   # Operasi dan validasi database MySQL
+├── schema.sql                    # Skema sembilan tabel MySQL
+├── requirements.txt              # Dependensi Python
+├── test_database.py              # Skrip pengujian MySQL
+├── docs/                         # Makalah dan dokumentasi proyek
+└── .github/workflows/
+    └── build-windows.yml          # Build dan pengujian EXE di GitHub Actions
 ```
 
----
-
-## 🛡️ Keamanan dan Keandalan Data
-- **Pencegahan SQL Injection**: Seluruh query SQL pada `database.py` menggunakan format parameter `%s` tanpa konkatenasi string langsung.
-- **Validasi Ganda**: Input divalidasi ketat pada lapisan frontend (tipe data, format tanggal, batasan karakter) dan kembali divalidasi pada lapisan backend Python (`ValidationError`).
-- **Integritas Relasional**: Aturan `ON DELETE CASCADE` menghapus materi dan pengulangan saat mata pelajaran dihapus, sedangkan `ON DELETE SET NULL` memastikan riwayat sesi belajar tetap aman dan tidak hilang.
-- **Fallback Otomatis**: Jika aplikasi dibuka tanpa Python (misal dibuka langsung via browser atau dalam lingkungan pengujian), aplikasi otomatis menggunakan penyimpanan browser lokal (`localStorage`) tanpa menampilkan kesalahan.
+Makalah proyek tersedia pada [docs/Makalah_Pomo.docx](docs/Makalah_Pomo.docx). Makalah tersebut menjelaskan pengembangan awal versi browser; implementasi desktop, SQLite, dan langkah distribusi versi final dijelaskan pada README ini.
