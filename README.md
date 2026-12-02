@@ -8,6 +8,47 @@ Pomo adalah aplikasi pendamping belajar yang menggabungkan timer Pomodoro dengan
 
 Versi desktop Windows dapat dijalankan dari **satu file EXE portable** tanpa memasang Python, Node.js, XAMPP, MySQL, atau browser. Seluruh kebutuhan runtime sudah berada di dalam paket aplikasi dan fitur utama bekerja tanpa internet. Kode sumber juga menyediakan mode browser dan implementasi alternatif menggunakan Python, Eel, serta MySQL lokal.
 
+## Tampilan aplikasi
+
+Ruang fokus menampilkan timer, target harian, statistik, dan riwayat belajar. Tangkapan layar berikut menggunakan data contoh pengujian.
+
+![Ruang fokus Pomo dengan timer Pomodoro, target harian, dan statistik belajar](docs/screenshots/ruang-fokus.png)
+
+<details>
+<summary>Lihat tampilan fitur lainnya</summary>
+
+### Peta materi
+
+Kelola mata pelajaran, materi, prioritas, tenggat, dan progres belajar.
+
+![Peta materi dengan daftar mata pelajaran, pencarian, dan progres materi](docs/screenshots/peta-materi.png)
+
+### Rencana belajar
+
+Susun anggaran waktu dan jalankan sesi belajar yang sudah dijadwalkan.
+
+![Rencana belajar dengan tanggal, anggaran waktu, dan daftar sesi](docs/screenshots/rencana-belajar.png)
+
+### Pengulangan
+
+Tinjau jadwal pengulangan dan mulai sesi untuk menguatkan pemahaman.
+
+![Jadwal pengulangan materi dan pilihan mengatur tanggal](docs/screenshots/pengulangan.png)
+
+### Evaluasi belajar
+
+Lihat waktu fokus, hasil checkpoint, hambatan, dan riwayat refleksi.
+
+![Evaluasi belajar dengan grafik pemahaman, hambatan, dan catatan checkpoint](docs/screenshots/evaluasi-belajar.png)
+
+### Tampilan mobile pada browser
+
+Antarmuka browser menyesuaikan ukuran layar perangkat.
+
+![Tampilan peta materi Pomo pada layar mobile](docs/screenshots/tampilan-mobile.png)
+
+</details>
+
 ## Fitur utama
 
 | Fitur | Kegunaan |
@@ -190,9 +231,9 @@ pomo-eapp/
 ├── schema.sql                    # Skema sembilan tabel MySQL
 ├── requirements.txt              # Dependensi Python
 ├── test_database.py              # Skrip pengujian MySQL
-├── docs/                         # Makalah dan dokumentasi proyek
+├── docs/screenshots/             # Gambar tampilan aplikasi untuk README
 └── .github/workflows/
     └── build-windows.yml          # Build dan pengujian EXE di GitHub Actions
 ```
 
-Makalah proyek tersedia pada [docs/Makalah_Pomo.docx](docs/Makalah_Pomo.docx). Makalah tersebut menjelaskan pengembangan awal versi browser; implementasi desktop, SQLite, dan langkah distribusi versi final dijelaskan pada README ini.
+Gambar pada bagian Tampilan aplikasi disertakan di [docs/screenshots](docs/screenshots), sehingga dapat ditampilkan di GitHub maupun saat README dibuka dari kode sumber dalam paket pengumpulan.
